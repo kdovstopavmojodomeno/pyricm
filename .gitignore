@@ -7,8 +7,13 @@ build/
 .eggs/
 *.egg
 .vscode/
+.DS_Store
+Thumbs.db
+
+# Images (except examples)
 *.png
 *.jpg
 *.jpeg
-.DS_Store
-Thumbs.db
+!Example/**/.tiff
+!Example/**/.tif
+!Example/**/.png
