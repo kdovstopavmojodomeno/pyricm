@@ -17,3 +17,6 @@ Thumbs.db
 !Example/**/.tiff
 !Example/**/.tif
 !Example/**/.png
+
+# Allow notebooks
+!Example/**/*.ipynb
