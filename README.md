@@ -1,4 +1,5 @@
 # pyRICM
+
  Reflection Interference Contrast Microscopy (RICM) analysis toolkit.
  Supports dual and triple wavelength interferogram analysis, image alignment, intensity profile extraction and height reconstruction, 
 
@@ -6,21 +7,21 @@
  
  ### From GitHub (recommended)
  
- '''bash
+ ```bash
  pip install git+https://github.com/kdovstopavmojodomeno/pyricm.git
- '''
+ ```
 
  ### From source
 
- '''bash
+ ```bash
  git clone https://github.com/kdovstopavmojodomeno/pyricm.git
  cd pyricm
  pip install -e .
- '''
+ ```
 
  ### Dependencies
  
- Installed automatically: 'numpy', 'opencv-python'. 'scipiy', 'scikit-image', 'matplotlib', 'pyqtgraph', 'PyQt6', 'qdarkstyle'
+ Installed automatically: 'numpy', 'opencv-python', 'scipy', 'scikit-image', 'matplotlib', 'pyqtgraph', 'PyQt6', 'qdarkstyle'
 
  ## Usage
 
@@ -28,15 +29,85 @@
 
  After installation, launch the GUI from the command line:
 
- '''bash
+ ```bash
  ricm-gui
- '''
+ ```
 
  Or run directly:
 
- '''bash
+ ```bash
  python run.py
- '''
+```
+
+### Python Library
+
+Use `ricm` as a library in your own scripts - no GUI needed. 
+
+**Core code functionality**
+
+# --- Load Images ---
+Image=LoadImage("example.tiff")
+
+# ---  Convert to grayscale ---
+Gray=Gray(Image)
+
+# --- Bacgkround correction ---
+Gray_corrected=ParabolicBackgroudnSubstraction(Gray)
+
+# --- Normalization ---
+Normalized=Normalize(Gray_corrected)
+
+# --- Detect fringe centers ---
+Center=FindFringeCenter
+
+# --- Compute radial/regular intensity profiles (axially symmetric interferogram/non-symmetric interferogram) ---
+Profile=AzimuthalAverage(Normalized,Center,MaxRadius) 
+or
+Profile=Profile(ChosenPoint1,ChosenPoint2)
+
+# --- Smooth and normalize profiles ---
+Profile=Smooth(Profile)
+Profile=Normalize(Profile)
+Profile=BranchwiseNormalize(Profile)
+
+# --- Set parameters ---
+Wavelength1, Wavelength2 = 530e-9, 617e-9
+n=1.4
+height_range=2e-6
+initial_height=0
+
+# --- Height reconstruction ---
+"""
+Solving for unknown height in system of equations:
+IntenistyTheoretical(h,Wavelength1)=IntensityExperimental(Wavelength1)
+IntenistyTheoretical(h,Wavelength2)=IntensityExperimental(Wavelength2)
+Nonlinear lest-square problem; objective is to minimize the sum of squares:
+residual=(IntensityTheoretical(Wavlength1)-IntensityExperimental(Wavlength1))^2+(IntensityTheoretical(Wavlength)-IntensityExperimental(Wavlength2))^2
+"""
+N=len(Profile)
+h=zeros(N)
+h_guess=initial_height
+
+for i in range(N):
+    Intenisty1=Profile1[i]
+    Intensity2=Profile2[i]
+
+    Lower_bound = h[i-1] if i > 0 else 0
+
+    h[i]=SolveLeastSquares(
+        resudial=ResidualTwoWavelengths,
+        inital_guess = h_guess,
+        intensities = (Intensity1, Intensity2), 
+        wavelengths = (Wavelength1, Wavelength2)
+    )
+    h_guess=h[i]
+
+# --- Output ---
+HeightProfile = h
+
+# --- Plot results ---
+ReconstructedHeightProfile=Plot(HeightProfile)
+
 
 ## GUI Workflow
 
