@@ -1,7 +1,7 @@
 # pyRICM
 
- Reflection Interference Contrast Microscopy (RICM) analysis toolkit.
- Supports dual and triple wavelength interferogram analysis, image alignment, intensity profile extraction and height reconstruction, 
+ RpyRICM is a Reflection Interference Contrast Microscopy (RICM) analysis toolkit.
+ Supports dual and triple wavelength interferogram analysis, image alignment, intensity profile extraction and height reconstruction. 
 
  ## Installation
  
@@ -43,40 +43,41 @@
 
 Use `ricm` as a library in your own scripts - no GUI needed. 
 
-**Core code functionality**
+# **Core code functionality**
+For a non-GUI example of raw code usage see Example folder where each step of the core code is shown. Below is a symbolic code of this project.
 
-# --- Load Images ---
+### --- Load Images ---
 Image=LoadImage("example.tiff")
 
-# ---  Convert to grayscale ---
+### ---  Convert to grayscale ---
 Gray=Gray(Image)
 
-# --- Bacgkround correction ---
+### --- Bacgkround correction ---
 Gray_corrected=ParabolicBackgroudnSubstraction(Gray)
 
-# --- Normalization ---
+### --- Normalization ---
 Normalized=Normalize(Gray_corrected)
 
-# --- Detect fringe centers ---
+### --- Detect fringe centers ---
 Center=FindFringeCenter
 
-# --- Compute radial/regular intensity profiles (axially symmetric interferogram/non-symmetric interferogram) ---
+### --- Compute radial/regular intensity profiles (axially symmetric interferogram/non-symmetric interferogram) ---
 Profile=AzimuthalAverage(Normalized,Center,MaxRadius) 
 or
 Profile=Profile(ChosenPoint1,ChosenPoint2)
 
-# --- Smooth and normalize profiles ---
+### --- Smooth and normalize profiles ---
 Profile=Smooth(Profile)
 Profile=Normalize(Profile)
 Profile=BranchwiseNormalize(Profile)
 
-# --- Set parameters ---
+### --- Set parameters ---
 Wavelength1, Wavelength2 = 530e-9, 617e-9
 n=1.4
 height_range=2e-6
 initial_height=0
 
-# --- Height reconstruction ---
+### --- Height reconstruction ---
 """
 Solving for unknown height in system of equations:
 IntenistyTheoretical(h,Wavelength1)=IntensityExperimental(Wavelength1)
@@ -102,10 +103,10 @@ for i in range(N):
     )
     h_guess=h[i]
 
-# --- Output ---
+### --- Output ---
 HeightProfile = h
 
-# --- Plot results ---
+### --- Plot results ---
 ReconstructedHeightProfile=Plot(HeightProfile)
 
 
