@@ -145,21 +145,21 @@ class MainWindow(QtWidgets.QMainWindow):
 
         #ToolTips
         self.heightProfile_window_ui.labelScale3.setToolTip
-        tt(("Scale used in analysis; can be left in pixels or converted to meters (requires knowing the scale factor)."))
+        (tt("Scale used in analysis; can be left in pixels or converted to meters (requires knowing the scale factor)."))
         self.heightProfile_window_ui.labelscale4.setToolTip
-        tt(("Scale to convert from pixels to meters for lens analysis."))
+        (tt("Scale to convert from pixels to meters for lens analysis."))
         self.heightProfile_window_ui.label40.setToolTip
-        tt(("Illumination numerical aperature. Depends on experimental setup."))
+        (tt("Illumination numerical aperature. Depends on experimental setup."))
         self.heightProfile_window_ui.label35.setToolTip
-        tt(("Initial height of your object."))
+        (tt("Initial height of your object."))
         self.heightProfile_window_ui.label36.setToolTip
-        tt(("Height range of reconstruction; limited by light wavelenght combination and refractive index. The height up to which we want reconstruct height."))
+        (tt("Height range of reconstruction; limited by light wavelenght combination and refractive index. The height up to which we want reconstruct height."))
         self.heightProfile_window_ui.labelParametric.setToolTip
-        tt(("Plot range for the parametric plot."))
+        (tt("Plot range for the parametric plot."))
         self.heightProfile_window_ui.radioButton1.setToolTip
-        tt(("Basic mode using the simple intensity height model."))
+        (tt("Basic mode using the simple intensity height model."))
         self.heightProfile_window_ui.radioButton2.setToolTip
-        tt(("Illumination numerical aperture mode using the INA corrected intensity height model."))
+        (tt("Illumination numerical aperture mode using the INA corrected intensity height model."))
         # 
             
         self.page_height_profile.setWindowFlags(QtCore.Qt.WindowType.Widget)
@@ -216,21 +216,21 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lens_height_window=self.page_lens_height
         #ToolTips
         self.lens_height_window_ui.labelScaleMW7.setToolTip
-        tt(("Scale used in analysis; can be left in pixels or converted to meters (requires knowing the scale factor)."))
+        (tt("Scale used in analysis; can be left in pixels or converted to meters (requires knowing the scale factor)."))
         self.lens_height_window_ui.labelscaleMW72.setToolTip
-        tt(("Scale to convert from pixels to meters for lens analysis."))
+        (tt("Scale to convert from pixels to meters for lens analysis."))
         self.lens_height_window_ui.label71.setToolTip
-        tt(("Illumination numerical aperature. Depends on experimental setup."))
+        (tt("Illumination numerical aperature. Depends on experimental setup."))
         self.lens_height_window_ui.label66.setToolTip
-        tt(("Initial height of your object."))
+        (tt("Initial height of your object."))
         self.lens_height_window_ui.label68.setToolTip
-        tt(("Height range of reconstruction; limited by light wavelenght combination and refractive index. The height up to which we want reconstruct height."))
+        (tt("Height range of reconstruction; limited by light wavelenght combination and refractive index. The height up to which we want reconstruct height."))
         self.lens_height_window_ui.labelParametricRange.setToolTip
-        tt(("Plot range for the parametric plot."))
+        (tt("Plot range for the parametric plot."))
         self.lens_height_window_ui.radioButton3.setToolTip
-        tt(("Basic mode using the simple intensity height model."))
+        (tt("Basic mode using the simple intensity height model."))
         self.lens_height_window_ui.radioButton4.setToolTip
-        tt(("Illumination numerical aperture mode using the INA corrected intensity height model."))
+        (tt("Illumination numerical aperture mode using the INA corrected intensity height model."))
         # 
 
         #Set window sizes
@@ -433,7 +433,12 @@ class MainWindow(QtWidgets.QMainWindow):
         if fname[0]:
             self.image1_path=fname[0]
             self.another_ui.lineEdit1.setText(fname[0])
-            self.image1=cv2.imread(fname[0],cv2.IMREAD_UNCHANGED)
+            
+            img=cv2.imread(fname[0],cv2.IMREAD_UNCHANGED)
+            if img is None:
+                QMessageBox.warning(self,"Load Error",f"Could not read image: {fname[0]}\n Filemight be corrupted or unsuported.")
+                return
+            self.image1=img
             self.check_next_button_enabled()
     def load_image2(self):
         """
@@ -443,7 +448,11 @@ class MainWindow(QtWidgets.QMainWindow):
         if fname[0]:
             self.image2_path=fname[0]
             self.another_ui.lineEdit2.setText(fname[0])  
-            self.image2=cv2.imread(fname[0],cv2.IMREAD_UNCHANGED)      
+            img=cv2.imread(fname[0],cv2.IMREAD_UNCHANGED)
+            if img is None:
+                QMessageBox.warning(self,"Load Error",f"Could not read image: {fname[0]}\n Filemight be corrupted or unsuported.")
+                return
+            self.image2=img     
             self.check_next_button_enabled()
     def load_image3(self):
         """
@@ -453,7 +462,11 @@ class MainWindow(QtWidgets.QMainWindow):
         if fname[0]:
             self.image3_path=fname[0]
             self.another_ui.lineEdit3.setText(fname[0])
-            self.image3=cv2.imread(fname[0],cv2.IMREAD_UNCHANGED)
+            img=cv2.imread(fname[0],cv2.IMREAD_UNCHANGED)
+            if img is None:
+                QMessageBox.warning(self,"Load Error",f"Could not read image: {fname[0]}\n Filemight be corrupted or unsuported.")
+                return
+            self.image3=img
             self.check_next_button_enabled()
 
     #open alignment window and run alignment of images
@@ -491,10 +504,15 @@ class MainWindow(QtWidgets.QMainWindow):
             Image index corresponding to final_image{index}
         """
         image=getattr(self, f"final_image{index}", None)
+        if image is None:
+            QMessageBox.warning(self,"Save Error",f"Final image {index} not available.")
+            return
         array=np.asarray(image)
         def_name=f"final_image{index}.tif"
-        filename,_=QFileDialog.getSaveFileName(
-            self, f"Save final image {index}", def_name, "TIFF image (*.tif *.tiff);; PNG image (*.png);; JPEG image (*.jpg *.jpeg)")   
+        filename,selected=QFileDialog.getSaveFileName(
+            self, f"Save final image {index}", def_name, "TIFF image (*.tif *.tiff);; PNG image (*.png);; JPEG image (*.jpg *.jpeg)") 
+        if not filename:
+            return  
         array=np.asarray(image)
         if np.issubdtype(array.dtype,np.floating):
             array_normalized=array
@@ -538,6 +556,9 @@ class MainWindow(QtWidgets.QMainWindow):
             clahe_grid=params["clahe_grid"],
             warp_flags=params['warp_flags']
         )
+        if homography_matrix is None:
+            QMessageBox.warning(self, "Alignment Failed", "Image alignment failed. Try adjusting SIFT parameters.")
+            return
         height,width=img_to.shape[:2]
 
         def wavelength_info(name_str):
@@ -594,6 +615,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 clahe_grid=params["clahe_grid"],
                 warp_flags=params['warp_flags']
             )
+            if homography_matrix_triple is None:
+                QMessageBox.warning(self, "Alignment Failed", "Try adjusting SIFT parameters.")
+                return
             height2,width2=img_to_triple.shape[:2]
 
             if show_images:
@@ -849,6 +873,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save raw profile data",
             "raw_profiles.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
         base_filename=os.path.splitext(filename)[0]
         delim="\t"
         filename=base_filename + (".csv" if "CSV" in selected else ".txt")
@@ -876,6 +902,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save intermediate profile data",
             "intermediate_profiles.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
         base_filename=os.path.splitext(filename)[0]
         delim="\t"
         filename=base_filename + (".csv" if "CSV" in selected else ".txt")
@@ -902,6 +930,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save final profile data",
             "final_profiles.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
         base_filename=os.path.splitext(filename)[0]
         delim="\t"
         filename=base_filename + (".csv" if "CSV" in selected else ".txt")
@@ -930,6 +960,9 @@ class MainWindow(QtWidgets.QMainWindow):
         two points are used to sample a 1D intensity from aligned images. Sampling be done 
         with different modes. Raw profiles are smoothed and normalized.
         """
+        if not hasattr(self, "profile_point1") or not hasattr(self, "profile_point2"):
+            QMessageBox.warning(self,"Profile Error", "Please select two points for profile generation.")
+            return
         p1=self.profile_point1
         p2=self.profile_point2
         image_keys=list(self._image.keys())
@@ -977,8 +1010,11 @@ class MainWindow(QtWidgets.QMainWindow):
                 wl=3
             if wl%2==0:
                 wl+=1
+            po = polyorder#maybe error 
+            if po >= wl:
+                po = wl - 1
             try:
-                s=savgol_filter(p, window_length=wl, polyorder=polyorder,mode="interp")
+                s=savgol_filter(p, window_length=wl, polyorder=po,mode="interp")
             except Exception:
                 s =p.copy()
             try:
@@ -1123,7 +1159,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
         #get iamge from image dictionary
         img=getattr(self, '_image', {}).get(key)
-
+        if img is None:
+            QMessageBox.warning(self,"Image Error", f"No aligned image found for {key}.\n Run alignemnt.")
+            return
         dock_key="pick_points" 
         dock=self.plot_docks.get(dock_key)
         if dock is None:
@@ -1332,6 +1370,8 @@ class MainWindow(QtWidgets.QMainWindow):
         "Export parametric plot data",
         "parametric_plot",
         "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
 
         base_filename=os.path.splitext(filename)[0]
         csv_ok=("CSV" in selected)
@@ -1389,6 +1429,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save height profile data",
             "height_profile.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
         base_filename=os.path.splitext(filename)[0]
         h_calc=np.asarray(self.heightProfile_window.h_calc,dtype=float)
         x_px=np.asarray(self.heightProfile_window.x_px,dtype=float)
@@ -1423,6 +1465,9 @@ class MainWindow(QtWidgets.QMainWindow):
         final_profiles=getattr(self,"profiles_result",{})
         profile_keys=[i for i in final_profiles.keys() if i.startswith("profile") and not i.endswith(("peaks","valleys"))]
         profile_keys=sorted(profile_keys)
+        if len(profile_keys)<2:
+            QMessageBox.warning(self,"Error", "2 Intenisty profiles required.")
+            return
         wavelength_number=[i.replace("profile","") for i in profile_keys]
 
         profile1=np.asarray(final_profiles[profile_keys[0]], dtype=float)
@@ -1925,6 +1970,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save lens raw profiles",
             "lens_raw_profiles.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
 
         base_filename=os.path.splitext(filename)[0]
         delim="\t"
@@ -1952,6 +1999,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save lens smoothed and normalized profiles",
             "lens_smoothed_normalized_profiles.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
 
         base_filename=os.path.splitext(filename)[0]
         delim="\t"
@@ -1980,6 +2029,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save lens branch-wise normalized profiles",
             "lens_branchwise_normalized_profiles.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
 
         base_filename=os.path.splitext(filename)[0]
         delim="\t"
@@ -2838,6 +2889,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save lens height profile",
             "lens_height_profile.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
         base_filename=os.path.splitext(filename)[0]
         h_calc=np.asarray(window.h_calc,dtype=float)
         x_px=np.asarray(window.x_px,dtype=float)
@@ -3012,6 +3065,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "Save lens parametric plot data",
             "lens_parametric_plot.txt",
             "Txt (*.txt);; CSV (*.csv)")
+        if not filename:
+            return
         base_filename=os.path.splitext(filename)[0]
         csv_ok=("CSV" in selected)
         filename=base_filename+(".csv" if csv_ok else ".txt")
