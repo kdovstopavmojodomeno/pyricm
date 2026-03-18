@@ -135,6 +135,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.page_analysis.setWindowFlags(QtCore.Qt.WindowType.Widget)
         self.stack.addWidget(self.page_analysis)
         self.analysis_window=self.page_analysis
+        self.analysis_ui.pushButton11.setToolTip(tt("Left click two points (Start-> End) to define the profile line. If line isnt perpendicular to the fringes profile reconstruction might not work."))
+        self.analysis_ui.spinBox6.setToolTip(tt("Polynomial order for Savitzky-Golay filter. Higher values fir more compley shapes but can overfit. Must be less than window length."))
 
         self.page_height_profile=QMainWindow(self)
         self.heightProfile_window_ui=Ui_MainWindow5()
@@ -408,12 +410,18 @@ class MainWindow(QtWidgets.QMainWindow):
         """
         Update wavelength1 from user input.
         """
-        self.wavelength1=ricm.wavelength_meters(text)
+        try:
+            self.wavelength1=ricm.wavelength_meters(text)
+        except (ValueError, TypeError):
+            self.wavelength1=None
     def change_wavelength2(self, text):
         """
         Update wavelength2 from user input.
         """
-        self.wavelength2=ricm.wavelength_meters(text)
+        try:
+            self.wavelength2=ricm.wavelength_meters(text)
+        except (ValueError, TypeError):
+            self.wavelength2=None
     def change_wavelength3(self, text):
         """
         Update wavelength3 from user input, when triple mode is activated.
@@ -421,7 +429,10 @@ class MainWindow(QtWidgets.QMainWindow):
         if not self.another_ui.pushButton6.isEnabled():
             self.wavelength3=None
             return
-        self.wavelength3=ricm.wavelength_meters(text)
+        try:
+            self.wavelength3=ricm.wavelength_meters(text)
+        except (ValueError, TypeError):
+            self.wavelength3=None
 
 
 
@@ -728,7 +739,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
             self.plot_docks["processed_images"]=dock
         else:
-            self.processed_window.dock.widget()
+            self.processed_window=dock.widget()
         """    
         self.processed_window=QWidget()
         self.processed_window.setWindowTitle("Processed images")
@@ -1366,6 +1377,9 @@ class MainWindow(QtWidgets.QMainWindow):
         """
         w=getattr(self, "heightProfile_window",None)
         needed=["ii_h_ref", "ii_I1_theor", "ii_I2_theor", "I_exp1", "I_exp2", "ii_h_calc"]
+        if w is None or not all(hasattr(w,attr) for attr in needed):
+            QMessageBox.warning(self, "Error", "Parametric plot data not availible.")
+            return
         filename,selected=QFileDialog.getSaveFileName(self,
         "Export parametric plot data",
         "parametric_plot",
@@ -1688,6 +1702,9 @@ class MainWindow(QtWidgets.QMainWindow):
         final_profiles=getattr(self, "profiles_result",{})
         profile_keys=[i for i in final_profiles.keys() if i.startswith("profile") and not i.endswith(("peaks","valleys"))]
         profile_keys=sorted(profile_keys)
+        if len(profile_keys)<3:
+            QMessageBox.warning(self,"Error", "3 Intenisty profiles required.")
+            return
         wavelength_number=[i.replace("profile","") for i in profile_keys]
 
         profile1=np.asarray(final_profiles[profile_keys[0]], dtype=float)
@@ -1702,6 +1719,9 @@ class MainWindow(QtWidgets.QMainWindow):
         wavelength1=image_wavelengths.get(f"image{wavelength_number[0]}")
         wavelength2=image_wavelengths.get(f"image{wavelength_number[1]}")
         wavelength3=image_wavelengths.get(f"image{wavelength_number[2]}")
+        if wavelength1 is None or wavelength2 is None or wavelength3 is None:
+            QMessageBox.warning(self,"Error", "Couldn't determine all three wavelengths.")
+            return
 
         #parameters from heightprofile window
         """
@@ -1792,6 +1812,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def show_intensity_intensity_plot(self):
         w=getattr(self,"heightProfile_window", None)
+        if w is None or not hasattr(w, "I_exp1") or not hasattr(w,"I_exp2"):
+            QMessageBox.warning(self,"Error", "No height profile calculated yet.")
+            return
         I1=np.asarray(w.I_exp1, dtype=float)
         I2=np.asarray(w.I_exp2, dtype=float)
         h_calc=np.asarray(w.h_calc, dtype=float)
@@ -2340,6 +2363,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
         for key,image in lens_images.items():
             center=lens_centers.get(key)
+            if center is None:
+                QMessageBox.warning(self,"Error", f"No center detected for {key}. Skipping.")
+                continue
             cx,cy=center
             image_float=image.astype(float)
             profile,radii=ricm.azimuthal_average(
