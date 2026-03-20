@@ -117,15 +117,15 @@ def profile_with_line(image1,image2,image3=None,point1=None,point2=None,
             axs[0].set_title(f"{labels[0]} with profile")
             axs[0].axis("off")
 
-            axs[0].imshow(image2,cmap="gray")
-            axs[0].plot([point1[0],point2[0]],[point1[1],point2[1]],"r-")
-            axs[0].set_title(f"{labels[2]} with profile")
-            axs[0].axis("off")
+            axs[1].imshow(image2,cmap="gray")
+            axs[1].plot([point1[0],point2[0]],[point1[1],point2[1]],"r-")
+            axs[1].set_title(f"{labels[1]} with profile")
+            axs[1].axis("off")
 
-            axs[0].imshow(image3,cmap="gray")
-            axs[0].plot([point1[0],point2[0]],[point1[1],point2[1]],"r-")
-            axs[0].set_title(f"{labels[3]} with profile")
-            axs[0].axis("off")
+            axs[2].imshow(image3,cmap="gray")
+            axs[2].plot([point1[0],point2[0]],[point1[1],point2[1]],"r-")
+            axs[2].set_title(f"{labels[2]} with profile")
+            axs[2].axis("off")
 
             plt.tight_layout
             plt.figure(figsize=(10,6))
