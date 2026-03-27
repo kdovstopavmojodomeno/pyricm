@@ -320,6 +320,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.align_ui.pushButtonsave1.clicked.connect(lambda: self.save_final_image(1))
         self.align_ui.pushButtonsave2.clicked.connect(lambda: self.save_final_image(2))
         self.align_ui.pushButtonsave3.clicked.connect(lambda: self.save_final_image(3))
+        self.align_ui.pushButtonskip.clicked.connect(self.skip_alignment)
         #analysis
         self.analysis_ui.pushButton11.clicked.connect(self.choose_points_button)
         self.analysis_ui.pushButton12.clicked.connect(self.show_image_profile)
@@ -356,7 +357,45 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lens_height_window_ui.pushButtonHeightExport.clicked.connect(self.save_lens_height_data)
         self.lens_height_window_ui.pushButtonParametricplot.clicked.connect(self.show_lens_parametric_plot)      
         self.lens_height_window_ui.pushButtonExportParamplot.clicked.connect(self.save_lens_parametric_plot)
+    def skip_alignment(self):
+        """
+        Skip aligment and use uploaded images directly. 
+        """
+        def wavelength_info(name_str):
+            widget_name = {"1": "lineEdit4", "2": "lineEdit5", "3": "lineEdit6"}.get(name_str)
+            if not widget_name:
+                return ""
+            widget_object =getattr(self.another_ui, widget_name, None)
+            return widget_object.text().strip() if widget_object else ""
+        self._image={}
+        self._image_wavelengths={}
 
+        # Process iamge 1
+        precessed1=ricm.image_processing(self.image1)
+        self._image[f"image{wavelength_info('1')}"]=precessed1
+        self._image_wavelengths[f"image{wavelength_info('1')}"]=self.wavelength1
+
+        # Process image 2
+        precessed2=ricm.image_processing(self.image2)
+        self._image[f"image{wavelength_info('2')}"]=precessed2
+        self._image_wavelengths[f"image{wavelength_info('2')}"]=self.wavelength2
+
+        # Process image 3 if in triple wavelength mode
+        if self.double_triple_wavelength_mode==1 and self.image3 is not None:
+            precessed3=ricm.image_processing(self.image3)
+            self._image[f"image{wavelength_info('3')}"]=precessed3
+            self._image_wavelengths[f"image{wavelength_info('3')}"]=self.wavelength3
+        # Store final images
+        image_list=list(self._image.values())
+        if len(image_list)>=1:
+            self.final_image1=image_list[0]
+        if len(image_list)>=2:
+            self.final_image2=image_list[1]
+        if len(image_list)>=3:
+            self.final_image3=image_list[2]
+
+        # DIrectly to analysis page
+        self.open_analysis_window()
 
     def open_another_window(self):
         """
