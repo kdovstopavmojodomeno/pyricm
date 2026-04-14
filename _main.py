@@ -1208,7 +1208,12 @@ class MainWindow(QtWidgets.QMainWindow):
         key=f"image{target_index}"
 
         #get iamge from image dictionary
-        img=getattr(self, '_image', {}).get(key)
+        images=getattr(self, '_image', {})
+        img=images.get(key)
+        if img is None and images:
+            key=next(iter(images))
+            img=images[key]
+            target_index=key.replace("image","")
         if img is None:
             QMessageBox.warning(self,"Image Error", f"No aligned image found for {key}.\n Run alignemnt.")
             return
