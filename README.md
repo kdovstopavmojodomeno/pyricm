@@ -103,6 +103,7 @@ $$
 $$
 I_{\text{theoretical}}(h, \lambda_2) \approx I_{\text{experimental}}(\lambda_2)
 $$
+
 This leads to the function:
 
 $$
