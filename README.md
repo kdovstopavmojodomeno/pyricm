@@ -95,16 +95,13 @@ ReconstructedHeightProfile=Plot(HeightProfile)
 
 ## **Method overview**
 Height reconstruction from two profiles is a non-linear least squares problem. We are solving for height `h` such that the theoretical intensities match the experimental ones at two wavelengths:
-
 $$
 I_{\text{theoretical}}(h, \lambda_1) \approx I_{\text{experimental}}(\lambda_1)
 $$
-
 $$
 I_{\text{theoretical}}(h, \lambda_2) \approx I_{\text{experimental}}(\lambda_2)
 $$
 This leads to the function:
-
 $$
 \text{residual}(h) =
 \left(I_{\text{theoretical}}(h, \lambda_1) - I_{\text{experimental}}(\lambda_1)\right)^2 +
