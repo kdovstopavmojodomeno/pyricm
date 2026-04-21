@@ -1,6 +1,6 @@
 # pyRICM
 
- RpyRICM is a Reflection Interference Contrast Microscopy (RICM) analysis toolkit.
+ pyRICM is a Reflection Interference Contrast Microscopy (RICM) analysis toolkit.
  Supports dual and triple wavelength interferogram analysis, image alignment, intensity profile extraction and height reconstruction. 
 
  ## Installation
