@@ -44,47 +44,33 @@
 Use `ricm` as a library in your own scripts - no GUI needed. 
 
 # **Core code functionality**
-For a non-GUI example of raw code usage see Example folder where each step of the core code is shown. Below is a symbolic code of this project.
+For a minimal, non-GUI usage example see the Example/ folder where each step of the core code is shown. Below is a simplified  representation of the processing pipeline.
 
-### --- Load Images ---
-Image=LoadImage("example.tiff")
-
-### ---  Convert to grayscale ---
-Gray=Gray(Image)
-
-### --- Bacgkround correction ---
-Gray_corrected=ParabolicBackgroudnSubstraction(Gray)
-
-### --- Normalization ---
-Normalized=Normalize(Gray_corrected)
-
-### --- Detect fringe centers ---
-Center=FindFringeCenter
-
-### --- Compute radial/regular intensity profiles (axially symmetric interferogram/non-symmetric interferogram) ---
-Profile=AzimuthalAverage(Normalized,Center,MaxRadius) 
-or
-Profile=Profile(ChosenPoint1,ChosenPoint2)
-
-### --- Smooth and normalize profiles ---
-Profile=Smooth(Profile)
-Profile=Normalize(Profile)
-Profile=BranchwiseNormalize(Profile)
-
-### --- Set parameters ---
-Wavelength1, Wavelength2 = 530e-9, 617e-9
+### ==== Load Images ====
+image=LoadImage("example.tiff")
+### ====  Convert to grayscale ====
+gray=gray(Image)
+### ==== Bacgkround correction ====
+gray_corrected=ParabolicBackgroudnSubstraction(Gray)
+### ==== Normalization ====
+normalized=Normalize(gray_corrected)
+### === Extract intensity profile ===
+# Axially symmetric case:
+### ==== Detect fringe centers ====
+center=FindFringeCenter(normalized)
+### ==== Compute radial/ intensity profiles (axially symmetric interferogram) ====
+profile=AzimuthalAverage(normalized,center,max_radius) 
+# Non-symmetric case:
+### ==== Compute regular intensity profiles by picking two points (axially non-symmetric interferogram) ====
+profile=Profile(ChosenPoint1,ChosenPoint2)
+### ==== Smooth and normalize profiles ====
+profile=BranchwiseNormalize(Normalize(smooth(profile)))
+### ==== Set parameters ====
+wavelength1, wavelength2 = 530e-9, 617e-9
 n=1.4
 height_range=2e-6
 initial_height=0
-
-### --- Height reconstruction ---
-"""
-Solving for unknown height in system of equations:
-IntenistyTheoretical(h,Wavelength1)=IntensityExperimental(Wavelength1)
-IntenistyTheoretical(h,Wavelength2)=IntensityExperimental(Wavelength2)
-Nonlinear lest-square problem; objective is to minimize the sum of squares:
-residual=(IntensityTheoretical(Wavlength1)-IntensityExperimental(Wavlength1))^2+(IntensityTheoretical(Wavlength)-IntensityExperimental(Wavlength2))^2
-"""
+### ==== Height reconstruction ====
 N=len(Profile)
 h=zeros(N)
 h_guess=initial_height
@@ -102,13 +88,26 @@ for i in range(N):
         wavelengths = (Wavelength1, Wavelength2)
     )
     h_guess=h[i]
-
-### --- Output ---
+### ==== Output ====
 HeightProfile = h
-
-### --- Plot results ---
+### ==== Plot results ====
 ReconstructedHeightProfile=Plot(HeightProfile)
+## **Method overview**
+Height reconstruction from two profiles is a non-linear least squares problem. We are solving for height `h` such that the theoretical intensities match the theoretical ones at two wavelengths:
+$$
+I_{\text{theoretical}}(h, \lambda_1) \approx I_{\text{experimental}}(\lambda_1)
+$$
 
+$$
+I_{\text{theoretical}}(h, \lambda_2) \approx I_{\text{experimental}}(\lambda_2)
+$$
+This leads to the function:
+$$
+\text{residual}(h) =
+\left(I_{\text{theoretical}}(h, \lambda_1) - I_{\text{experimental}}(\lambda_1)\right)^2 +
+\left(I_{\text{theoretical}}(h, \lambda_2) - I_{\text{experimental}}(\lambda_2)\right)^2
+$$
+The goal is finding the value of `h` which minimizes the residual.
 
 ## GUI Workflow
 
