@@ -92,8 +92,9 @@ for i in range(N):
 HeightProfile = h
 ### ==== Plot results ====
 ReconstructedHeightProfile=Plot(HeightProfile)
+```markdown
 ## **Method overview**
-Height reconstruction from two profiles is a non-linear least squares problem. We are solving for height `h` such that the theoretical intensities match the theoretical ones at two wavelengths:
+Height reconstruction from two profiles is a non-linear least squares problem. We are solving for height `h` such that the theoretical intensities match the experimental ones at two wavelengths:
 $$
 I_{\text{theoretical}}(h, \lambda_1) \approx I_{\text{experimental}}(\lambda_1)
 $$
