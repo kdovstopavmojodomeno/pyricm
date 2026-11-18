@@ -146,4 +146,4 @@ Peter Naglič
 
 ## License
 
-MIT
+pyricm is licensed under the [GNU General Public License](LICENSE), version 3 or any later version (GPL-3.0-or-later).
