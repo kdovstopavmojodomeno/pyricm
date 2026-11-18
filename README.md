@@ -5,18 +5,26 @@
 
  ## Installation
  
- ### From GitHub (recommended)
+ ### From PyPI (recommended)
  
  ```bash
- pip install git+https://github.com/kdovstopavmojodomeno/pyricm.git
+ pip install pyricm
  ```
 
- ### From source
+ ### From a wheel
+
+ ```bash
+ python -m build
+ pip install dist/pyricm-0.1.0-py3-none-any.whl
+ ```
+
+ ### From source (development)
 
  ```bash
  git clone https://github.com/kdovstopavmojodomeno/pyricm.git
  cd pyricm
  pip install -e .
+ ricm-gui
  ```
 
  ### Dependencies
@@ -36,12 +44,12 @@
  Or run directly:
 
  ```bash
- python run.py
+python -m pyricm.gui.app
 ```
 
 ### Python Library
 
-Use `ricm` as a library in your own scripts - no GUI needed. 
+Use `pyricm.ricm` as a library in your own scripts - no GUI needed, e.g. `from pyricm.ricm.processing.background import image_processing`. 
 
 # **Core code functionality**
 For a minimal, non-GUI usage example see the Example/ folder where each step of the core code is shown. Below is a simplified  representation of the processing pipeline.
@@ -131,4 +139,10 @@ See 'Example/' folder for Jupyter notebooks demonstrating:
 - **Lens Mode** ('Example/Lens/'): Radial profile analysisof a spherical lens
 - **Regular mode** ('Example/Regular'): General sample height reconstruction
 
- ## License
+## Authors
+
+John Doe
+
+## License
+
+MIT
