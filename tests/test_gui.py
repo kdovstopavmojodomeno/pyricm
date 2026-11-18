@@ -113,6 +113,35 @@ def test_close_event_closes_both_plot_libraries(window, monkeypatch):
     assert calls == [("matplotlib", "all"), ("pyqtgraph", None)]
 
 
+def test_close_event_accepts_absent_qt_event(window, monkeypatch):
+    calls = []
+    monkeypatch.setattr(gui.plt, "close", lambda target: calls.append(target))
+    monkeypatch.setattr(gui.pg, "exit", lambda: calls.append("pyqtgraph"))
+    window.closeEvent(None)
+    assert calls == ["all", "pyqtgraph"]
+
+
+def test_processed_images_can_be_displayed_again_in_existing_dock(window):
+    window._image = {"image530": np.arange(100, dtype=float).reshape(10, 10)}
+    window.show_processed_images()
+    dock = window.plot_docks["processed_images"]
+    container = dock.widget()
+    window.show_processed_images()
+    assert dock.widget() is container
+    assert container.layout().count() == 1
+
+
+@pytest.mark.parametrize("content", [None, QtWidgets.QWidget])
+def test_plot_dock_replaces_missing_or_non_plot_content(window, content):
+    dock = QtWidgets.QDockWidget("Existing plot", window)
+    if content is not None:
+        dock.setWidget(content())
+    window.plot_docks["existing_plot"] = dock
+    plot = window.dock_plots("existing_plot", "New title")
+    assert isinstance(plot, gui.pg.PlotWidget)
+    assert dock.widget() is plot
+
+
 def test_height_reconstruction_reports_missing_wavelength(window, monkeypatch):
     warnings = []
     window.profiles_result = {"profile530": np.array([0.2, 0.3]),

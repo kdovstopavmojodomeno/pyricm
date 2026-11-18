@@ -52,6 +52,32 @@ class _HoughParams(TypedDict):
     blur_ksize: int
 
 
+class _ReconstructionWindow(QMainWindow):
+    """Height page with typed results, populated only after reconstruction."""
+
+    h_calc: np.ndarray
+    x_px: np.ndarray
+    h_analytical: Optional[np.ndarray]
+    I_exp1: np.ndarray
+    I_exp2: np.ndarray
+    I_exp3: np.ndarray
+    w1: float
+    w2: float
+    w3: float
+    n: float
+    INA: float
+    Range: float
+    use_basic: bool
+    phase_shift: float
+    initial_height_m: float
+    ii_h_ref: np.ndarray
+    ii_I1_theor: np.ndarray
+    ii_I2_theor: np.ndarray
+    ii_I1_exp: np.ndarray
+    ii_I2_exp: np.ndarray
+    ii_h_calc: np.ndarray
+
+
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -64,7 +90,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.show_page(self.page_main)
         self.plot_docks: dict[str, QDockWidget]={}
         self.ii_plot_window: Optional[pg.PlotWidget] = None
-        self.lens_radii: np.ndarray = np.empty(0, dtype=float)
+        self.lens_radii: np.ndarray = np.empty(0, dtype=np.float64)
 
         self.mode_lens=False
         self.image1_path: Optional[str]=None
@@ -170,7 +196,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.stack.addWidget(self.page_analysis)
         self.analysis_window=self.page_analysis
 
-        self.page_height_profile=QMainWindow(self)
+        self.page_height_profile=_ReconstructionWindow(self)
         self.heightProfile_window_ui=Ui_MainWindow5()
         self.heightProfile_window_ui.setupUi(self.page_height_profile)
         self.page_height_profile.setWindowTitle("Step 5/5: Height Reconstruction")
@@ -234,7 +260,7 @@ class MainWindow(QtWidgets.QMainWindow):
         #
 
 
-        self.page_lens_height=QMainWindow(self)
+        self.page_lens_height=_ReconstructionWindow(self)
         self.lens_height_window_ui=Ui_MainWindow7()
         self.lens_height_window_ui.setupUi(self.page_lens_height)
         self.page_lens_height.setWindowTitle("Step 5/5: Height Reconstruction")
@@ -416,12 +442,13 @@ class MainWindow(QtWidgets.QMainWindow):
                 if widget is not None and not widget.toolTip():
                     widget.setToolTip(tt(text))
 
-    def closeEvent(self, event: QCloseEvent) -> None:
+    def closeEvent(self, event: Optional[QCloseEvent]) -> None:
         """
         Close Matplotlib figures and PyQtGraph before exit to avoid RuntimeErrors from already destroyed Qt objects.
         """
         plt.close('all')
-        event.accept()
+        if event is not None:
+            event.accept()
         pg.exit()
 
     def dock_plots(self, key: str, title: str) -> pg.PlotWidget:
@@ -451,12 +478,13 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
             self.plot_docks[key]=dock
         else:
-            plot=dock.widget()
-            if plot is None:
+            existing_plot=dock.widget()
+            if isinstance(existing_plot, pg.PlotWidget):
+                plot=existing_plot
+                plot.clear()
+            else:
                 plot=pg.PlotWidget()
                 dock.setWidget(plot)
-            else:
-                plot.clear()
         dock.setWindowTitle(title)
         dock.show()
 
@@ -869,7 +897,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
             self.plot_docks[dock_key]=dock
         else:
-            widget=dock.widget()
+            existing_widget=dock.widget()
+            if existing_widget is None:
+                widget=QWidget()
+                dock.setWidget(widget)
+            else:
+                widget=existing_widget
 
         #Clear existing layout
         if widget.layout() is not None:
@@ -906,18 +939,22 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
             self.plot_docks["processed_images"]=dock
         else:
-            self.processed_window.dock.widget()
+            existing_window=dock.widget()
+            if existing_window is None:
+                self.processed_window=QWidget()
+                dock.setWidget(self.processed_window)
+            else:
+                self.processed_window=existing_window
         """    
         self.processed_window=QWidget()
         self.processed_window.setWindowTitle("Processed images")
         
         layout=QHBoxLayout()
         """
+        existing_layout=self.processed_window.layout()
+        if existing_layout is not None:
+            QWidget().setLayout(existing_layout)
         layout=QHBoxLayout(self.processed_window)
-        for i in reversed(range(layout.count())):
-            item=layout.itemAt(i)
-            if item.widget():
-                item.widget().deleteLater()
 
         """
         self.processed_views=[]
@@ -1194,7 +1231,7 @@ class MainWindow(QtWidgets.QMainWindow):
             if s is None:
                 norm_smoothed.append(None)
                 continue
-            s=np.asarray(s,dtype=float)
+            s=np.asarray(s,dtype=np.float64)
             smin,smax=np.min(s), np.max(s)
             #if smax-smin<0:
             #    norm_smoothed.append(np.zeros_like(s))
@@ -1236,7 +1273,7 @@ class MainWindow(QtWidgets.QMainWindow):
         scale_mode=getattr(self,"analysis_scale_mode","pixels")
         scale_m_per_px=getattr(self,"analysis_scale_m_per_px",1.0)
         if scale_mode == "meters":
-            x=np.asarray(x_px,dtype=float)*scale_m_per_px
+            x=np.asarray(x_px,dtype=np.float64)*scale_m_per_px
             x_units="m"
         else:
             x=x_px
@@ -1340,7 +1377,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
             self.plot_docks[dock_key]=dock
         else:
-            container=dock.widget()
+            existing_container=dock.widget()
+            if existing_container is None:
+                container=QWidget()
+                dock.setWidget(container)
+            else:
+                container=existing_container
             dock.setWindowTitle(f"Pick points on image (lambda={target_index} nm)")
         if container.layout() is not None:
             QWidget().setLayout(container.layout())
@@ -1423,7 +1465,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
             self.plot_docks[dock_key]=dock
         else:
-            container=dock.widget()
+            existing_container=dock.widget()
+            if existing_container is None:
+                container=QWidget()
+                dock.setWidget(container)
+            else:
+                container=existing_container
         if container.layout() is not None:
             QWidget().setLayout(container.layout())
         main_layout=QHBoxLayout(container)
@@ -1539,12 +1586,12 @@ class MainWindow(QtWidgets.QMainWindow):
         base_filename=os.path.splitext(filename)[0]
         csv_ok=("CSV" in selected)
         filename=base_filename + (".csv" if csv_ok else ".txt")
-        h_ref=np.asarray(w.ii_h_ref, dtype=float)
-        I1_theor=np.asarray(w.ii_I1_theor, dtype=float)
-        I2_theor=np.asarray(w.ii_I2_theor, dtype=float)
-        I1_exp=np.asarray(w.ii_I1_exp, dtype=float)
-        I2_exp=np.asarray(w.ii_I2_exp, dtype=float)
-        h_calc=np.asarray(w.ii_h_calc, dtype=float)
+        h_ref=np.asarray(w.ii_h_ref, dtype=np.float64)
+        I1_theor=np.asarray(w.ii_I1_theor, dtype=np.float64)
+        I2_theor=np.asarray(w.ii_I2_theor, dtype=np.float64)
+        I1_exp=np.asarray(w.ii_I1_exp, dtype=np.float64)
+        I2_exp=np.asarray(w.ii_I2_exp, dtype=np.float64)
+        h_calc=np.asarray(w.ii_h_calc, dtype=np.float64)
 
         max_len=max(len(h_ref),len(I1_exp))
         delim="," if csv_ok else "\t"
@@ -1593,8 +1640,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "height_profile.txt",
             "Txt (*.txt);; CSV (*.csv)")
         base_filename=os.path.splitext(filename)[0]
-        h_calc=np.asarray(self.heightProfile_window.h_calc,dtype=float)
-        x_px=np.asarray(self.heightProfile_window.x_px,dtype=float)
+        h_calc=np.asarray(self.heightProfile_window.h_calc,dtype=np.float64)
+        x_px=np.asarray(self.heightProfile_window.x_px,dtype=np.float64)
         scale_mode=getattr(self,"height_scale_mode","pixels")
         scale_m_per_px=getattr(self,"height_scale_m_per_px",1.0)
         distance_header="Distance (m)" if scale_mode =="meters" else "Distance (px)"
@@ -1628,8 +1675,8 @@ class MainWindow(QtWidgets.QMainWindow):
         profile_keys=sorted(profile_keys)
         wavelength_number=[i.replace("profile","") for i in profile_keys]
 
-        profile1=np.asarray(final_profiles[profile_keys[0]], dtype=float)
-        profile2=np.asarray(final_profiles[profile_keys[1]], dtype=float)
+        profile1=np.asarray(final_profiles[profile_keys[0]], dtype=np.float64)
+        profile2=np.asarray(final_profiles[profile_keys[1]], dtype=np.float64)
         ind_max=min(len(profile1), len(profile2))
         profile1,profile2=profile1[:ind_max], profile2[:ind_max]
         x_px=np.arange(ind_max)
@@ -1682,7 +1729,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 residual1=ricm.I_func_corrected(h0,w1,n=n,phi=phi,INA=INA)-I1_exp
                 residual2=ricm.I_func_corrected(h0,w2,n=n,phi=phi,INA=INA)-I2_exp
                 return [residual1, residual2]
-        h_calc=np.zeros(ind_max,dtype=float)
+        h_calc=np.zeros(ind_max,dtype=np.float64)
 
         for i in range(ind_max):
             I1=float(profile1[i])
@@ -1704,7 +1751,7 @@ class MainWindow(QtWidgets.QMainWindow):
         scale_mode=getattr(self,"height_scale_mode","pixels")
         scale_m_per_px=getattr(self,"height_scale_m_per_px",1.0)
         if scale_mode=="meters":
-            x=np.asarray(x_px,dtype=float)*scale_m_per_px
+            x=np.asarray(x_px,dtype=np.float64)*scale_m_per_px
             x_units="m"
         else:
             x=x_px
@@ -1728,8 +1775,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
 
         #save for later
-        self.heightProfile_window.I_exp1=np.asarray(profile1,dtype=float)
-        self.heightProfile_window.I_exp2=np.asarray(profile2,dtype=float)
+        self.heightProfile_window.I_exp1=np.asarray(profile1,dtype=np.float64)
+        self.heightProfile_window.I_exp2=np.asarray(profile2,dtype=np.float64)
         self.heightProfile_window.h_calc=h_calc
         self.heightProfile_window.x_px=x_px
         self.heightProfile_window.w1=float(wavelength1)
@@ -1757,9 +1804,9 @@ class MainWindow(QtWidgets.QMainWindow):
         profile_keys=sorted(profile_keys)
         wavelength_number=[i.replace("profile","") for i in profile_keys]
 
-        profile1=np.asarray(final_profiles[profile_keys[0]], dtype=float)
-        profile2=np.asarray(final_profiles[profile_keys[1]], dtype=float)
-        profile3=np.asarray(final_profiles[profile_keys[2]], dtype=float)
+        profile1=np.asarray(final_profiles[profile_keys[0]], dtype=np.float64)
+        profile2=np.asarray(final_profiles[profile_keys[1]], dtype=np.float64)
+        profile3=np.asarray(final_profiles[profile_keys[2]], dtype=np.float64)
         ind_max=min(len(profile1), len(profile2), len(profile3))
         profile1,profile2,profile3=profile1[:ind_max], profile2[:ind_max], profile3[:ind_max]
         x_px=np.arange(ind_max)
@@ -1786,25 +1833,25 @@ class MainWindow(QtWidgets.QMainWindow):
         use_basic=bool(getattr(self,"use_basic", self.heightProfile_window_ui.radioButton1.isChecked()))
         use_corrected=self.heightProfile_window_ui.radioButton2.isChecked()
         INA=float(getattr(self,"INA", float(self.heightProfile_window_ui.doubleSpinBox11.value()))) if use_corrected else None
-        w.ii_h_ref=np.asarray(h_ref, dtype=float)
+        w.ii_h_ref=np.asarray(h_ref, dtype=np.float64)
 
         if use_basic:
-            I1_th=np.array([functions.I_func_basic(h, w1, n=n, phi=phi) for h in h_ref],dtype=float)
-            I2_th=np.array([functions.I_func_basic(h, w2, n=n, phi=phi) for h in h_ref],dtype=float)
+            I1_th=np.array([functions.I_func_basic(h, w1, n=n, phi=phi) for h in h_ref],dtype=np.float64)
+            I2_th=np.array([functions.I_func_basic(h, w2, n=n, phi=phi) for h in h_ref],dtype=np.float64)
             title_mode="basic"
         else:
-            I1_th=np.array([functions.I_func_corrected(h, w1, n=n, phi=phi, INA=INA) for h in h_ref],dtype=float)
-            I2_th=np.array([functions.I_func_corrected(h, w2, n=n, phi=phi, INA=INA) for h in h_ref],dtype=float)
+            I1_th=np.array([functions.I_func_corrected(h, w1, n=n, phi=phi, INA=INA) for h in h_ref],dtype=np.float64)
+            I2_th=np.array([functions.I_func_corrected(h, w2, n=n, phi=phi, INA=INA) for h in h_ref],dtype=np.float64)
             title_mode="INA corrected"
 
 
         #store for export
-        w.ii_h_ref=np.asarray(h_ref,dtype=float)
-        w.ii_I1_theor=np.asarray(I1_th,dtype=float)
-        w.ii_I2_theor=np.asarray(I2_th,dtype=float)
-        w.ii_I1_exp=np.asarray(I1_f,dtype=float)
-        w.ii_I2_exp=np.asarray(I2_f,dtype=float)
-        w.ii_h_calc=np.asarray(h_calc_f,dtype=float)
+        w.ii_h_ref=np.asarray(h_ref,dtype=np.float64)
+        w.ii_I1_theor=np.asarray(I1_th,dtype=np.float64)
+        w.ii_I2_theor=np.asarray(I2_th,dtype=np.float64)
+        w.ii_I1_exp=np.asarray(I1_f,dtype=np.float64)
+        w.ii_I2_exp=np.asarray(I2_f,dtype=np.float64)
+        w.ii_h_calc=np.asarray(h_calc_f,dtype=np.float64)
         #plot
         if hasattr(self, "ii_plot_window") and self.ii_plot_window is not None:
             try:
@@ -1851,9 +1898,9 @@ class MainWindow(QtWidgets.QMainWindow):
         profile_keys=sorted(profile_keys)
         wavelength_number=[i.replace("profile","") for i in profile_keys]
 
-        profile1=np.asarray(final_profiles[profile_keys[0]], dtype=float)
-        profile2=np.asarray(final_profiles[profile_keys[1]], dtype=float)
-        profile3=np.asarray(final_profiles[profile_keys[2]], dtype=float)
+        profile1=np.asarray(final_profiles[profile_keys[0]], dtype=np.float64)
+        profile2=np.asarray(final_profiles[profile_keys[1]], dtype=np.float64)
+        profile3=np.asarray(final_profiles[profile_keys[2]], dtype=np.float64)
         ind_max=min(len(profile1), len(profile2), len(profile3))
         profile1,profile2,profile3=profile1[:ind_max], profile2[:ind_max], profile3[:ind_max]
         x_px=np.arange(ind_max)
@@ -1897,7 +1944,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 residual2=ricm.I_func_corrected(h0,w2,n=n,phi=phi,INA=INA)-I2_exp
                 residual3=ricm.I_func_corrected(h0,w3,n=n,phi=phi,INA=INA)-I3_exp
                 return [residual1, residual2, residual3]
-        h_calc=np.zeros(ind_max,dtype=float)
+        h_calc=np.zeros(ind_max,dtype=np.float64)
 
         for i in range(ind_max):
             I1=float(profile1[i])
@@ -1921,7 +1968,7 @@ class MainWindow(QtWidgets.QMainWindow):
         scale_mode=getattr(self,"height_scale_mode","pixels")
         scale_m_per_px=getattr(self,"height_scale_m_per_px",1.0)
         if scale_mode=="meters":
-            x=np.asarray(x_px,dtype=float)*scale_m_per_px
+            x=np.asarray(x_px,dtype=np.float64)*scale_m_per_px
             x_units="m"
         else:
             x=x_px
@@ -1952,9 +1999,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def show_intensity_intensity_plot(self) -> None:
         w=self.heightProfile_window
-        I1=np.asarray(w.I_exp1, dtype=float)
-        I2=np.asarray(w.I_exp2, dtype=float)
-        h_calc=np.asarray(w.h_calc, dtype=float)
+        I1=np.asarray(w.I_exp1, dtype=np.float64)
+        I2=np.asarray(w.I_exp2, dtype=np.float64)
+        h_calc=np.asarray(w.h_calc, dtype=np.float64)
         index_max=min(len(I1), len(I2), len(h_calc))
         I1=I1[:index_max]
         I2=I2[:index_max]
@@ -1983,25 +2030,25 @@ class MainWindow(QtWidgets.QMainWindow):
         w2=float(getattr(w,"w2"))
         use_basic=bool(getattr(w,"use_basic", self.heightProfile_window_ui.radioButton1.isChecked()))
         INA=float(getattr(w,"INA", float(self.heightProfile_window_ui.doubleSpinBox11.value())))
-        w.ii_h_ref=np.asarray(h_ref, dtype=float)
+        w.ii_h_ref=np.asarray(h_ref, dtype=np.float64)
 
         if use_basic:
-            I1_th=np.array([ricm.I_func_basic(h, w1, n=n, phi=phi) for h in h_ref],dtype=float)
-            I2_th=np.array([ricm.I_func_basic(h, w2, n=n, phi=phi) for h in h_ref],dtype=float)
+            I1_th=np.array([ricm.I_func_basic(h, w1, n=n, phi=phi) for h in h_ref],dtype=np.float64)
+            I2_th=np.array([ricm.I_func_basic(h, w2, n=n, phi=phi) for h in h_ref],dtype=np.float64)
             title_mode="basic"
         else:
-            I1_th=np.array([ricm.I_func_corrected(h, w1, n=n, phi=phi, INA=INA) for h in h_ref],dtype=float)
-            I2_th=np.array([ricm.I_func_corrected(h, w2, n=n, phi=phi, INA=INA) for h in h_ref],dtype=float)
+            I1_th=np.array([ricm.I_func_corrected(h, w1, n=n, phi=phi, INA=INA) for h in h_ref],dtype=np.float64)
+            I2_th=np.array([ricm.I_func_corrected(h, w2, n=n, phi=phi, INA=INA) for h in h_ref],dtype=np.float64)
             title_mode="INA corrected"
 
 
         #store for export
-        w.ii_h_ref=np.asarray(h_ref,dtype=float)
-        w.ii_I1_theor=np.asarray(I1_th,dtype=float)
-        w.ii_I2_theor=np.asarray(I2_th,dtype=float)
-        w.ii_I1_exp=np.asarray(I1_f,dtype=float)
-        w.ii_I2_exp=np.asarray(I2_f,dtype=float)
-        w.ii_h_calc=np.asarray(h_calc_f,dtype=float)
+        w.ii_h_ref=np.asarray(h_ref,dtype=np.float64)
+        w.ii_I1_theor=np.asarray(I1_th,dtype=np.float64)
+        w.ii_I2_theor=np.asarray(I2_th,dtype=np.float64)
+        w.ii_I1_exp=np.asarray(I1_f,dtype=np.float64)
+        w.ii_I2_exp=np.asarray(I2_f,dtype=np.float64)
+        w.ii_h_calc=np.asarray(h_calc_f,dtype=np.float64)
         #plot
         if hasattr(self, "ii_plot_window") and self.ii_plot_window is not None:
             try:
@@ -2267,10 +2314,10 @@ class MainWindow(QtWidgets.QMainWindow):
             # docked method to pick approximate centers
             approx =self.pick_lens_center_docked(key,image_8uint)
             if approx is not None:
-                approx_arr=np.array([approx[0], approx[1]], dtype=float)
+                approx_arr=np.array([approx[0], approx[1]], dtype=np.float64)
             else:
                 h,w=image_8uint.shape[:2]
-                approx_arr=np.array([w/2, h/2], dtype=float)
+                approx_arr=np.array([w/2, h/2], dtype=np.float64)
 
             center,accepted_circles,overlay=run_with_progress(
                 self,
@@ -2323,7 +2370,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
             self.plot_docks[dock_key]=dock
         else:
-            container=dock.widget()
+            existing_container=dock.widget()
+            if existing_container is None:
+                container=QWidget()
+                dock.setWidget(container)
+            else:
+                container=existing_container
         dock.setWindowTitle(f"Pick approximate center: {wavelength} nm")
 
         if container.layout() is not None:
@@ -2502,7 +2554,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lens_profiles_raw: dict={}
         self.lens_profiles_smooth_norm: dict={}
         self.lens_profiles_branchwise_norm: dict={}
-        self.lens_radii=np.empty(0, dtype=float)
+        self.lens_radii=np.empty(0, dtype=np.float64)
         self.lens_profile_labels: list=[]
 
         def compute():
@@ -2512,7 +2564,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 image_float=image.astype(float)
                 profile,radii=ricm.azimuthal_average(
                     image_float,
-                    center=np.array([cx,cy],dtype=float),
+                    center=np.array([cx,cy],dtype=np.float64),
                     max_radius=max_r
                 )
 
@@ -2559,7 +2611,7 @@ class MainWindow(QtWidgets.QMainWindow):
         max_index=int(getattr(self,"lens_max_r_px", len(self.lens_radii)-1))
         max_index=max(0,max_index)
         n=min(len(self.lens_radii), max_index+1)
-        radii=np.asarray(self.lens_radii[:n],dtype=float)
+        radii=np.asarray(self.lens_radii[:n],dtype=np.float64)
 
         if scale_mode=="meters":
             x=radii*scale_m_per_px
@@ -2602,7 +2654,7 @@ class MainWindow(QtWidgets.QMainWindow):
         max_index=int(getattr(self,"lens_max_r_px", len(self.lens_radii)-1))
         max_index=max(0,max_index)
         n=min(len(self.lens_radii), max_index+1)
-        radii=np.asarray(self.lens_radii[:n],dtype=float)
+        radii=np.asarray(self.lens_radii[:n],dtype=np.float64)
 
         if scale_mode=="meters":
             x=radii*scale_m_per_px
@@ -2641,7 +2693,7 @@ class MainWindow(QtWidgets.QMainWindow):
         max_index=int(getattr(self,"lens_max_r_px", len(self.lens_radii)-1))
         max_index=max(0,max_index)
         n=min(len(self.lens_radii), max_index+1)
-        radii=np.asarray(self.lens_radii[:n],dtype=float)
+        radii=np.asarray(self.lens_radii[:n],dtype=np.float64)
         if scale_mode=="meters":
             x=radii*scale_m_per_px
             x_units="m"
@@ -2761,8 +2813,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         keys=sorted(profiles.keys(),key=lambda x: int(x.replace("image","")))
 
-        profile1=np.asarray(profiles[keys[0]], dtype=float)
-        profile2=np.asarray(profiles[keys[1]], dtype=float)
+        profile1=np.asarray(profiles[keys[0]], dtype=np.float64)
+        profile2=np.asarray(profiles[keys[1]], dtype=np.float64)
         index_max=min(len(profile1), len(profile2))
         max_index=int(getattr(self,"lens_max_r_px", len(profile1)-1))
         max_index=max(0,max_index)
@@ -2810,7 +2862,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 residual1=ricm.I_func_corrected(h0,w1,n=n,phi=phi,INA=INA)-I1_exp
                 residual2=ricm.I_func_corrected(h0,w2,n=n,phi=phi,INA=INA)-I2_exp
                 return [residual1, residual2]
-        h_calc=np.zeros(index_max,dtype=float)
+        h_calc=np.zeros(index_max,dtype=np.float64)
         for i in range(index_max):
             I1=float(profile1[i])
             I2=float(profile2[i])
@@ -2829,7 +2881,7 @@ class MainWindow(QtWidgets.QMainWindow):
         window.h_calc=h_calc
 
         
-        r_axis_px=np.arange(index_max, dtype=float)
+        r_axis_px=np.arange(index_max, dtype=np.float64)
         window.x_px=r_axis_px
 
         #scaling
@@ -2873,7 +2925,7 @@ class MainWindow(QtWidgets.QMainWindow):
             else:
                 h_full=ricm.lense_height_px(r_axis_px,R_m,init_h_m, scale_um_per_px)
 
-            h_analytical=np.full_like(h_full, np.nan, dtype=float)
+            h_analytical=np.full_like(h_full, np.nan, dtype=np.float64)
             mask=(r_axis_m>=0.0) & (r_axis_m<=R_m) & np.isfinite(h_full)
             h_analytical[mask]=h_full[mask]
 
@@ -2888,8 +2940,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
 
         #store data for export
-        window.I_exp1=np.asarray(profile1,dtype=float)
-        window.I_exp2=np.asarray(profile2,dtype=float)
+        window.I_exp1=np.asarray(profile1,dtype=np.float64)
+        window.I_exp2=np.asarray(profile2,dtype=np.float64)
         window.w1=float(wavelength1)
         window.w2=float(wavelength2)
         window.n=float(n)
@@ -2918,9 +2970,9 @@ class MainWindow(QtWidgets.QMainWindow):
         window=self.lens_height_window
         profiles=getattr(window,"profiles_branchwise",{})
         keys=sorted(profiles.keys(),key=lambda x: int(x.replace("image","")))
-        profile1=np.asarray(profiles[keys[0]], dtype=float)
-        profile2=np.asarray(profiles[keys[1]], dtype=float)
-        profile3=np.asarray(profiles[keys[2]], dtype=float)
+        profile1=np.asarray(profiles[keys[0]], dtype=np.float64)
+        profile2=np.asarray(profiles[keys[1]], dtype=np.float64)
+        profile3=np.asarray(profiles[keys[2]], dtype=np.float64)
         index_max=min(len(profile1), len(profile2), len(profile3))
 
         max_index=int(getattr(self,"lens_max_r_px", len(profile1)-1))
@@ -2961,7 +3013,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 residual3=ricm.I_func_corrected(h0,w3,n=n,phi=phi,INA=INA)-I3_exp
                 return [residual1, residual2, residual3]
             
-        h_calc=np.zeros(index_max,dtype=float)
+        h_calc=np.zeros(index_max,dtype=np.float64)
         for i in range(index_max):
             I1=float(profile1[i])
             I2=float(profile2[i])
@@ -2979,7 +3031,7 @@ class MainWindow(QtWidgets.QMainWindow):
             h_guess=h_calc[i]
         window.h_calc=h_calc
 
-        r_axis_px=np.arange(index_max, dtype=float)
+        r_axis_px=np.arange(index_max, dtype=np.float64)
         window.x_px=r_axis_px
 
         scale_mode=getattr(self,"lens_height_scale_mode","pixels")
@@ -3020,7 +3072,7 @@ class MainWindow(QtWidgets.QMainWindow):
             else:
                 h_full=ricm.lense_height_px(r_axis_px,R_m,init_h_m, scale_um_per_px)
 
-            h_analytical=np.full_like(h_full,np.nan,dtype=float)
+            h_analytical=np.full_like(h_full,np.nan,dtype=np.float64)
             mask=(r_axis_m>=0) & (r_axis_m<=R_m)
             h_analytical[mask]=h_full[mask]
             window.h_analytical=h_analytical
@@ -3029,9 +3081,9 @@ class MainWindow(QtWidgets.QMainWindow):
             plot.addLegend()
         self.lens_height_plot_window=plot
         #allow height export
-        window.I_exp1=np.asarray(profile1,dtype=float)
-        window.I_exp2=np.asarray(profile2,dtype=float)
-        window.I_exp3=np.asarray(profile3,dtype=float)
+        window.I_exp1=np.asarray(profile1,dtype=np.float64)
+        window.I_exp2=np.asarray(profile2,dtype=np.float64)
+        window.I_exp3=np.asarray(profile3,dtype=np.float64)
         window.w1=float(wavelength1)
         window.w2=float(wavelength2)
         window.w3=float(wavelength3)
@@ -3062,12 +3114,12 @@ class MainWindow(QtWidgets.QMainWindow):
             "lens_height_profile.txt",
             "Txt (*.txt);; CSV (*.csv)")
         base_filename=os.path.splitext(filename)[0]
-        h_calc=np.asarray(window.h_calc,dtype=float)
-        x_px=np.asarray(window.x_px,dtype=float)
+        h_calc=np.asarray(window.h_calc,dtype=np.float64)
+        x_px=np.asarray(window.x_px,dtype=np.float64)
 
         h_analytical=getattr(window,"h_analytical",None)
         if h_analytical is not None:
-            h_analytical=np.asarray(h_analytical,dtype=float)
+            h_analytical=np.asarray(h_analytical,dtype=np.float64)
             m=min(len(h_calc), len(h_analytical),len(x_px))
             h_calc=h_calc[:m]
             h_analytical=h_analytical[:m]
@@ -3124,9 +3176,9 @@ class MainWindow(QtWidgets.QMainWindow):
         if not hasattr(w,"I_exp1") or not hasattr(w,"I_exp2"):
             QMessageBox.warning(self,"Error", "No height profile calculated yet. Please calculate height profile first.")
             return
-        I1=np.asarray(w.I_exp1, dtype=float)
-        I2=np.asarray(w.I_exp2, dtype=float)
-        h_calc=np.asarray(w.h_calc, dtype=float)
+        I1=np.asarray(w.I_exp1, dtype=np.float64)
+        I2=np.asarray(w.I_exp2, dtype=np.float64)
+        h_calc=np.asarray(w.h_calc, dtype=np.float64)
         index_max=min(len(I1), len(I2), len(h_calc))
         I1=I1[:index_max]
         I2=I2[:index_max]
@@ -3162,20 +3214,20 @@ class MainWindow(QtWidgets.QMainWindow):
         use_basic=bool(getattr(w,"use_basic",self.lens_height_window_ui.radioButton3.isChecked()))
         INA=float(getattr(w,"INA", float(self.lens_height_window_ui.doubleSpinBox18.value())))
         if use_basic:
-            I1_th=np.array([ricm.I_func_basic(h, w1, n=n, phi=phi) for h in h_ref],dtype=float)
-            I2_th=np.array([ricm.I_func_basic(h, w2, n=n, phi=phi) for h in h_ref],dtype=float)
+            I1_th=np.array([ricm.I_func_basic(h, w1, n=n, phi=phi) for h in h_ref],dtype=np.float64)
+            I2_th=np.array([ricm.I_func_basic(h, w2, n=n, phi=phi) for h in h_ref],dtype=np.float64)
             title_mode="basic"
         else:
-            I1_th=np.array([ricm.I_func_corrected(h, w1, n=n, phi=phi, INA=INA) for h in h_ref],dtype=float)
-            I2_th=np.array([ricm.I_func_corrected(h, w2, n=n, phi=phi, INA=INA) for h in h_ref],dtype=float)
+            I1_th=np.array([ricm.I_func_corrected(h, w1, n=n, phi=phi, INA=INA) for h in h_ref],dtype=np.float64)
+            I2_th=np.array([ricm.I_func_corrected(h, w2, n=n, phi=phi, INA=INA) for h in h_ref],dtype=np.float64)
             title_mode="INA corrected"
         #store for export
-        w.ii_h_ref=np.asarray(h_ref,dtype=float)
-        w.ii_I1_theor=np.asarray(I1_th,dtype=float)
-        w.ii_I2_theor=np.asarray(I2_th,dtype=float)
-        w.ii_I1_exp=np.asarray(I1_f,dtype=float)
-        w.ii_I2_exp=np.asarray(I2_f,dtype=float)
-        w.ii_h_calc=np.asarray(h_calc_f,dtype=float)
+        w.ii_h_ref=np.asarray(h_ref,dtype=np.float64)
+        w.ii_I1_theor=np.asarray(I1_th,dtype=np.float64)
+        w.ii_I2_theor=np.asarray(I2_th,dtype=np.float64)
+        w.ii_I1_exp=np.asarray(I1_f,dtype=np.float64)
+        w.ii_I2_exp=np.asarray(I2_f,dtype=np.float64)
+        w.ii_h_calc=np.asarray(h_calc_f,dtype=np.float64)
 
         #plot
         plot=self.dock_plots("lens_parametric_plot", title=f"Parametric plot ({title_mode} model)")
@@ -3238,12 +3290,12 @@ class MainWindow(QtWidgets.QMainWindow):
         csv_ok=("CSV" in selected)
         filename=base_filename+(".csv" if csv_ok else ".txt")
 
-        h_ref=np.asarray(w.ii_h_ref,dtype=float)
-        I1_theor=np.asarray(w.ii_I1_theor,dtype=float)
-        I2_theor=np.asarray(w.ii_I2_theor,dtype=float)
-        I1_exp=np.asarray(w.ii_I1_exp,dtype=float)
-        I2_exp=np.asarray(w.ii_I2_exp,dtype=float)
-        h_calc=np.asarray(w.ii_h_calc,dtype=float)
+        h_ref=np.asarray(w.ii_h_ref,dtype=np.float64)
+        I1_theor=np.asarray(w.ii_I1_theor,dtype=np.float64)
+        I2_theor=np.asarray(w.ii_I2_theor,dtype=np.float64)
+        I1_exp=np.asarray(w.ii_I1_exp,dtype=np.float64)
+        I2_exp=np.asarray(w.ii_I2_exp,dtype=np.float64)
+        h_calc=np.asarray(w.ii_h_calc,dtype=np.float64)
         max_len=max(len(h_ref), len(I1_exp))
         delim="," if csv_ok else "\t"
         header=["h_ref(m)","I1_theory","I2_theory","h_calc(um)", "I1_exp", "I2_exp"]

@@ -5,9 +5,34 @@ from typing import Optional, Sequence, Tuple
 import numpy as np
 import cv2
 from PyQt6 import QtWidgets, QtCore
+from PyQt6.QtGui import QKeyEvent
 import pyqtgraph as pg
 
 from pyricm.ricm.utils.validation import check_array, check_bool, check_image, check_int, check_point, check_real
+
+
+class _CenterSelectionDialog(QtWidgets.QDialog):
+    """Handle the center picker's confirm, reset and cancel shortcuts."""
+
+    selection_reset = QtCore.pyqtSignal(arguments=[])
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.selected_point: Optional[Tuple[float, float]] = None
+        self.confirmed = False
+
+    def keyPressEvent(self, event: Optional[QKeyEvent]) -> None:
+        if event is None:
+            return
+        if event.key() == QtCore.Qt.Key.Key_Escape:
+            self.reject()
+        elif event.key() == QtCore.Qt.Key.Key_C:
+            if self.selected_point is not None:
+                self.confirmed = True
+                self.accept()
+        elif event.key() == QtCore.Qt.Key.Key_R:
+            self.selected_point = None
+            self.selection_reset.emit()
 
 
 def find_fringe_center_hough(
@@ -187,14 +212,16 @@ def select_center(img8u: np.ndarray,
     if not isinstance(win_name, str):
         raise TypeError(f"win_name must be a string, got {type(win_name).__name__}.")
 
-    app = QtWidgets.QApplication.instance()
+    app: Optional[QtCore.QCoreApplication] = QtWidgets.QApplication.instance()
     if app is None:
         app=QtWidgets.QApplication([])
+    elif not isinstance(app, QtWidgets.QApplication):
+        raise RuntimeError("Center selection requires a QApplication, not a QCoreApplication.")
 
     h,w = img8u.shape[:2]
     scale=min(1.0, float(scale_to)/max(h,w))
     disp=cv2.resize(img8u,(int(round(w*scale)),int(round(h*scale)))) if scale != 1.0 else img8u.copy()
-    dialog = QtWidgets.QDialog()
+    dialog = _CenterSelectionDialog()
     dialog.setWindowTitle(win_name)
     layout=QtWidgets.QVBoxLayout(dialog)
 
@@ -209,45 +236,32 @@ def select_center(img8u: np.ndarray,
     image_item=pg.ImageItem(disp.T)
     vb.addItem(image_item)
 
-    picked={"point":None}
     markers: list = []
 
-    
+    def clear_markers() -> None:
+        for marker in markers:
+            vb.removeItem(marker)
+        markers.clear()
+
+    dialog.selection_reset.connect(clear_markers)
+
     def mouse_clicked(event):
         if not event.double():
             position=event.scenePos()
             vert_position=vb.mapSceneToView(position)
             x,y=vert_position.x(), vert_position.y()
             if 0<=x<disp.shape[1] and 0<=y<disp.shape[0]:
-                picked["point"]=(x,y)
-                for m in markers:
-                    vb.removeItem(m)
-                markers.clear()
+                dialog.selected_point=(x,y)
+                clear_markers()
                 marker=pg.ScatterPlotItem([x],[y],symbol='x',size=15,pen="k",brush="y")
                 vb.addItem(marker)
                 markers.append(marker)
     view.scene().sigMouseClicked.connect(mouse_clicked)
-    confirmed={"OK": False}
-
-    def key_pressed(event):
-        if event.key()==QtCore.Qt.Key.Key_Escape:
-            dialog.reject()
-        elif event.key()==QtCore.Qt.Key.Key_C:
-            if picked["point"] is not None:
-                confirmed["OK"]=True
-                dialog.accept()
-        elif event.key()==QtCore.Qt.Key.Key_R:
-            picked["point"]=None
-            for m in markers:
-                vb.removeItem(m)
-            markers.clear()
-    
-    dialog.keyPressEvent=key_pressed
     dialog.resize(900,900)
     result=dialog.exec()
-    if result != QtWidgets.QDialog.DialogCode.Accepted or not confirmed["OK"] or picked["point"] is None:
+    if result != QtWidgets.QDialog.DialogCode.Accepted or not dialog.confirmed or dialog.selected_point is None:
         return None
-    cx_display,cy_display=picked["point"]
+    cx_display,cy_display=dialog.selected_point
     cx=cx_display/scale
     cy=cy_display/scale
     return float(cx),float(cy)

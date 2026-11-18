@@ -127,7 +127,7 @@ def alignment(image1: np.ndarray, image2: np.ndarray,
     if gray2.dtype!=np.uint8:
         gray2=(gray2>>8).astype(np.uint8)
 
-    sift = cv2.SIFT_create(
+    sift = cv2.SIFT.create(
         nfeatures=sift_nfeatures,
         nOctaveLayers=sift_nOctaveLayers,
         contrastThreshold=sift_contrastThreshold,

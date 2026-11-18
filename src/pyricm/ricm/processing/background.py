@@ -97,9 +97,9 @@ def normalize_(a: ArrayLike) -> np.ndarray:
     ValueError
         If a is empty.
     """
-    a=check_array(a,"a",finite=True)
-    amin,amax=np.nanmin(a),np.nanmax(a)
-    return (a-amin)/(amax-amin+1e-12)
+    values=check_array(a,"a",finite=True)
+    amin,amax=np.nanmin(values),np.nanmax(values)
+    return (values-amin)/(amax-amin+1e-12)
 
 def image_processing(img: np.ndarray) -> np.ndarray:
     """

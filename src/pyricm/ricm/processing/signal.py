@@ -28,10 +28,10 @@ def normalize_signal(sig: ArrayLike) -> np.ndarray:
     ValueError
         If sig is empty, contains NaN/inf or is constant.
     """
-    sig=check_array(sig,"sig",finite=True)
-    if np.max(sig)==np.min(sig):
+    values=check_array(sig,"sig",finite=True)
+    if np.max(values)==np.min(values):
         raise ValueError("sig is constant and cannot be normalized.")
-    sig_normalized = (sig - np.min(sig)) / (np.max(sig) - np.min(sig))
+    sig_normalized = (values - np.min(values)) / (np.max(values) - np.min(values))
     return sig_normalized
 
 def process_signal_auto(signal: ArrayLike, epsilon: float = 1e-8) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
