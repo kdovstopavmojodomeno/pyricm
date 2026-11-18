@@ -141,7 +141,8 @@ See 'Example/' folder for Jupyter notebooks demonstrating:
 
 ## Authors
 
-John Doe
+Filip Ferš
+Peter Naglič
 
 ## License
 
