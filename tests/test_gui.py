@@ -1,5 +1,9 @@
 """Headless checks for GUI feedback, input guards and shutdown cleanup."""
 
+import os
+import subprocess
+import sys
+import textwrap
 import threading
 
 import numpy as np
@@ -20,8 +24,7 @@ def qapp():
 
 @pytest.fixture
 def window(qapp, monkeypatch):
-    # pg.exit terminates the process; exercise cleanup without killing pytest.
-    monkeypatch.setattr(gui.pg, "exit", lambda: None)
+    monkeypatch.setattr(gui.pg, "exit", lambda: pytest.fail("Closing a window forced a process exit"))
     widget = gui.MainWindow()
     yield widget
     widget.close()
@@ -102,23 +105,46 @@ def test_progress_reraises_worker_error_and_closes_dialog(window):
     assert all(not dialog.isVisible() for dialog in window.findChildren(QtWidgets.QProgressDialog))
 
 
-def test_close_event_closes_both_plot_libraries(window, monkeypatch):
-    calls = []
-    monkeypatch.setattr(gui.plt, "close", lambda target: calls.append(("matplotlib", target)))
-    monkeypatch.setattr(gui.pg, "exit", lambda: calls.append(("pyqtgraph", None)))
+def test_close_event_closes_figures_and_accepts_event(window):
+    figure = gui.plt.figure()
     event = QCloseEvent()
     event.ignore()
     window.closeEvent(event)
     assert event.isAccepted()
-    assert calls == [("matplotlib", "all"), ("pyqtgraph", None)]
+    assert not gui.plt.fignum_exists(figure.number)
 
 
-def test_close_event_accepts_absent_qt_event(window, monkeypatch):
-    calls = []
-    monkeypatch.setattr(gui.plt, "close", lambda target: calls.append(target))
-    monkeypatch.setattr(gui.pg, "exit", lambda: calls.append("pyqtgraph"))
+def test_close_event_accepts_absent_qt_event(window):
+    figure = gui.plt.figure()
     window.closeEvent(None)
-    assert calls == ["all", "pyqtgraph"]
+    assert not gui.plt.fignum_exists(figure.number)
+
+
+def test_qt_event_loop_returns_after_closing_window_with_plots():
+    script = textwrap.dedent("""
+        import numpy as np
+        from PyQt6.QtCore import QTimer
+        from PyQt6.QtWidgets import QApplication
+        from pyricm.gui.app import MainWindow
+
+        app = QApplication([])
+        window = MainWindow()
+        window.show()
+        image = np.arange(64).reshape(8, 8)
+        window._image = {"image530": image, "image617": image}
+        window.show_processed_images()
+        window.dock_plots("profile", "Profile").plot([1, 2, 3])
+        QTimer.singleShot(0, window.close)
+        assert app.exec() == 0
+        print("Qt event loop returned")
+    """)
+    result = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=60,
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Traceback" not in result.stderr, result.stderr
+    assert "Qt event loop returned" in result.stdout, result.stderr
 
 
 def test_processed_images_can_be_displayed_again_in_existing_dock(window):

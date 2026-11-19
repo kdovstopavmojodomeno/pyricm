@@ -443,13 +443,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     widget.setToolTip(tt(text))
 
     def closeEvent(self, event: Optional[QCloseEvent]) -> None:
-        """
-        Close Matplotlib figures and PyQtGraph before exit to avoid RuntimeErrors from already destroyed Qt objects.
-        """
+        """Close Matplotlib figures and let Qt notify PyQtGraph before destroying the plots."""
         plt.close('all')
         if event is not None:
             event.accept()
-        pg.exit()
 
     def dock_plots(self, key: str, title: str) -> pg.PlotWidget:
         """
