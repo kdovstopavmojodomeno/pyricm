@@ -1,7 +1,6 @@
 # pyRICM
 [![DOI](https://zenodo.org/badge/github/1174507099.svg)](https://doi.org/10.5281/zenodo.24979146)
- pyRICM is a Reflection Interference Contrast Microscopy (RICM) analysis toolkit.
- This package supports dual and triple wavelength interferogram analysis, image alignment, intensity profile extraction and height reconstruction. 
+ pyRICM is a Reflection Interference Contrast Microscopy (RICM) analysis toolkit. This package supports dual- and triple-wavelength interferogram analysis, image alignment using scale-invariant feature transform (SIFT) feature matching and RANSAC-based homography estimation, image preprocessing, and linear and radial intensity profile extraction for axially symmetric and irregular film shapes. Height reconstruction is performed using bounded nonlinear least-squares optimization. Both simple cosine and illumination numerical aperture (INA)-corrected interference intensity models are supported. The toolkit is accessible through a graphical user interface (GUI) and as a Python library.
 
  ## Installation
  
