@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it."
+title: "pyricm"
+type: "software"
+authors:
+  - family-names: "Ferš"
+    given-names: "Filip"
+    affiliation: "University of Ljubljana, Faculty of Medicine, Institute of Biophysics, Ljubljana, Slovenia"
+  - family-names: "Naglič"
+    given-names: "Peter"
+    affiliation: "University of Ulm, Institute for Laser Technologies in Medicine and Metrology, Ulm, Germany"
+  - family-names: "Tkalec"
+    given-names: "Uroš"
+    affiliation: "University of Ljubljana, Faculty of Medicine, Institute of Biophysics, Ljubljana, Slovenia"
+
+abstract: >-
+  pyRICM is a Reflection Interference Contrast Microscopy (RICM) analysis toolkit.
+  This package supports dual- and triple-wavelength interferogram analysis,
+  image alignment using scale-invariant feature transform (SIFT) feature matching
+  and RANSAC-based homography estimation, image preprocessing, and linear and
+  radial intensity profile extraction for axially symmetric and irregular film
+  shapes. Height reconstruction is performed using bounded nonlinear least-squares
+  optimization. Both simple cosine and illumination numerical aperture (INA)-corrected
+  interference intensity models are supported.
+  The toolkit is accessible through a graphical user interface (GUI) and as a
+  Python library.
+
+repository-code: "https://github.com/kdovstopavmojodomeno/pyricm"
+url: "https://github.com/kdovstopavmojodomeno/pyricm"
+license: GPL-3.0-or-later
+keywords:
+  - Reflection interference contrast microscopy
+  - RICM
+  - Optical interferometry
+  - Height reconstruction
+  - Dual-wavelength interferometry
+  - Triple-wavelength interferometry
+  - Python
