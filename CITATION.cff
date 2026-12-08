@@ -28,6 +28,8 @@ abstract: >-
 repository-code: "https://github.com/kdovstopavmojodomeno/pyricm"
 url: "https://github.com/kdovstopavmojodomeno/pyricm"
 license: GPL-3.0-or-later
+version: "0.1.0"
+doi: "10.5281/zenodo.24979147"
 keywords:
   - Reflection interference contrast microscopy
   - RICM
